@@ -824,6 +824,47 @@ function drawHero() {
   }
 }
 
+// флаг орды на древке за спиной орка: рисуется до спрайта, чтобы древко уходило за тело
+const FLAG_BODY = { grunt: 0.98, archer: 0.86, brute: 0.88, boss: 0.97 };   // доля роста спрайта до макушки
+const FLAG_COLORS = ['#f4f4f0', '#1c3f9e', '#c8281e'];                      // белый, синий, красный
+function drawOrcFlag(e, s, o, bob) {
+  const bodyH = s.dh * (FLAG_BODY[e.type] || 1), rad = e.def.rad;
+  const fw = bodyH * 0.24, fh = fw * 0.64;
+  const bx = -rad * 0.3, by = -bodyH * 0.55;          // низ древка за спиной
+  const tx = -rad * 0.72, ty = -bodyH * (e.type === 'boss' ? 1.06 : e.type === 'brute' ? 1.12 : 1.2);   // верх древка над головой
+  ctx.save();
+  ctx.translate(e.x, GROUND + bob);
+  ctx.scale(e.face, 1);
+  if (o.ox) ctx.translate(o.ox, 0);
+  if (o.rot) ctx.rotate(o.rot);
+  if (o.sy) ctx.scale(1, o.sy);
+  if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#2a1c10'; ctx.lineWidth = Math.max(4, bodyH * 0.016);
+  ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(tx, ty); ctx.stroke();
+  // полотнище тянется назад и колышется
+  const N = 9, ph = time * 6 + e.walkT * 2, amp = fh * 0.16;
+  const wave = i => Math.sin(ph - i * 0.75) * amp * (i / N);
+  for (let c = 0; c < 3; c++) {
+    ctx.fillStyle = FLAG_COLORS[c];
+    ctx.beginPath();
+    for (let i = 0; i <= N; i++) ctx.lineTo(tx - 3 - fw * i / N, ty + 4 + fh * c / 3 + wave(i));
+    for (let i = N; i >= 0; i--) ctx.lineTo(tx - 3 - fw * i / N, ty + 4 + fh * (c + 1) / 3 + wave(i) + 0.6);
+    ctx.closePath(); ctx.fill();
+  }
+  // лёгкая тень по складкам, чтобы флаг не выглядел наклейкой
+  for (let i = 0; i < N; i++) {
+    const sh = Math.max(0, Math.cos(ph - (i + 0.5) * 0.75)) * 0.22 * (i / N);
+    if (sh < 0.02) continue;
+    ctx.fillStyle = 'rgba(0,0,0,' + sh.toFixed(3) + ')';
+    ctx.beginPath();
+    ctx.moveTo(tx - 3 - fw * i / N, ty + 4 + wave(i)); ctx.lineTo(tx - 3 - fw * (i + 1) / N, ty + 4 + wave(i + 1));
+    ctx.lineTo(tx - 3 - fw * (i + 1) / N, ty + 4 + fh + wave(i + 1)); ctx.lineTo(tx - 3 - fw * i / N, ty + 4 + fh + wave(i));
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
+
 function drawEnemy(e) {
   const d = e.def, s = SP[d.spr], o = { flash: e.flash * 7 };
   let bob = 0, spr = d.spr;
@@ -857,6 +898,7 @@ function drawEnemy(e) {
     ctx.fillStyle = 'rgba(255,40,20,' + (0.18 + 0.3 * p) + ')';
     ctx.beginPath(); ctx.ellipse(e.x, GROUND + 3, d.rad * 1.5 + 20, 15, 0, 0, Math.PI * 2); ctx.fill();
   }
+  drawOrcFlag(e, s, o, bob);
   drawSprite(spr, e.x, GROUND + bob, e.face, o);
   if (e.dead) return;
   const top = GROUND - s.dh - 14;
