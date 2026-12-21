@@ -57,10 +57,10 @@ window.SPRITES = {
  },
  "ally": {
   "file": "ally.png",
-  "w": 588,
-  "h": 580,
-  "ax": 0.422,
-  "dh": 290,
+  "w": 595,
+  "h": 620,
+  "ax": 0.513,
+  "dh": 300,
   "faces": 1
  },
  "raven": {

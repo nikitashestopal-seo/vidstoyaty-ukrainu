@@ -15,8 +15,8 @@ document.getElementById('rotate').textContent = T.rotate;
 
 // фигуры чуть крупнее, чем в исходной разметке
 for (const k in SP) if (k !== 'raven') SP[k].dh = Math.round(SP[k].dh * 1.12);
-// герой крупнее рядовых орков (побратим подрастает следом, чтобы не казаться мелким рядом)
-const HERO_SCALE = 1.2, ALLY_SCALE = 1.1;
+// герой крупнее рядовых орков; брат-копейщик одного роста с ним
+const HERO_SCALE = 1.2, ALLY_SCALE = 1.2;
 for (const k in SP) {
   if (k.indexOf('hero_') === 0) SP[k].dh = Math.round(SP[k].dh * HERO_SCALE);
   else if (k === 'ally') SP[k].dh = Math.round(SP[k].dh * ALLY_SCALE);
@@ -291,6 +291,7 @@ function setScene(s) { scene = s; sceneT = 0; pointers.clear(); }
 
 function newGame() {
   for (const k in up) up[k] = 0;
+  up.ally = 1;   // брат зі списом поруч із першого бою; картка «Брат» робить його швидшим
   hero.maxHp = 100; hero.hp = 100; hero.rage = 0;
   startStage(0, true);
 }
@@ -573,11 +574,11 @@ function updHelpers(dt) {
     const tx = clamp(hero.x - hero.face * 118, 50, WORLD - 50);
     ally.x += clamp(tx - ally.x, -330 * dt, 330 * dt);
     ally.cd -= dt; ally.lunge = Math.max(0, ally.lunge - dt * 4);
-    let best = null, bd = 215;
+    let best = null, bd = 285;   // копьё достаёт орка и через плечо героя
     for (const e of enemies) { const d = Math.abs(e.x - ally.x); if (!e.dead && d < bd) { best = e; bd = d; } }
     if (best) {
       ally.face = sign(best.x - ally.x);
-      if (ally.cd <= 0) { damageEnemy(best, 1, ally.face, 190); SFX.hit(); ally.cd = up.ally >= 2 ? 0.95 : 1.5; ally.lunge = 1; }
+      if (ally.cd <= 0) { damageEnemy(best, 1, ally.face, 190); SFX.hit(); ally.cd = up.ally >= 2 ? 1.2 : 2.2; ally.lunge = 1; }
     } else if (Math.abs(tx - ally.x) > 4) ally.face = sign(tx - ally.x); else ally.face = hero.face;
   }
   if (up.raven) {
