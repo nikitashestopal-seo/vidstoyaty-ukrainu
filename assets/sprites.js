@@ -1,0 +1,202 @@
+window.SPRITES = {
+ "hero_guard": {
+  "file": "hero_guard.png",
+  "w": 355,
+  "h": 620,
+  "ax": 0.539,
+  "dh": 300,
+  "faces": 1
+ },
+ "hero_strike": {
+  "file": "hero_strike.png",
+  "w": 562,
+  "h": 584,
+  "ax": 0.35,
+  "dh": 283,
+  "faces": 1
+ },
+ "hero_block": {
+  "file": "hero_block.png",
+  "w": 361,
+  "h": 557,
+  "ax": 0.492,
+  "dh": 269,
+  "faces": 1
+ },
+ "orc_grunt": {
+  "file": "orc_grunt.png",
+  "w": 435,
+  "h": 600,
+  "ax": 0.586,
+  "dh": 300,
+  "faces": -1
+ },
+ "orc_archer": {
+  "file": "orc_archer.png",
+  "w": 308,
+  "h": 600,
+  "ax": 0.674,
+  "dh": 300,
+  "faces": -1
+ },
+ "orc_brute": {
+  "file": "orc_brute.png",
+  "w": 410,
+  "h": 770,
+  "ax": 0.517,
+  "dh": 385,
+  "faces": -1
+ },
+ "orc_boss": {
+  "file": "orc_boss.png",
+  "w": 552,
+  "h": 900,
+  "ax": 0.481,
+  "dh": 450,
+  "faces": -1
+ },
+ "ally": {
+  "file": "ally.png",
+  "w": 588,
+  "h": 580,
+  "ax": 0.422,
+  "dh": 290,
+  "faces": 1
+ },
+ "raven": {
+  "file": "raven.png",
+  "w": 359,
+  "h": 260,
+  "ax": 0.618,
+  "dh": 110,
+  "faces": 1
+ },
+ "hero_walk1": {
+  "file": "hero_walk1.png",
+  "w": 332,
+  "h": 587,
+  "ax": 0.514,
+  "dh": 293,
+  "faces": 1
+ },
+ "hero_walk2": {
+  "file": "hero_walk2.png",
+  "w": 281,
+  "h": 600,
+  "ax": 0.477,
+  "dh": 300,
+  "faces": 1
+ },
+ "hero_walk3": {
+  "file": "hero_walk3.png",
+  "w": 323,
+  "h": 589,
+  "ax": 0.497,
+  "dh": 295,
+  "faces": 1
+ },
+ "hero_walk4": {
+  "file": "hero_walk4.png",
+  "w": 321,
+  "h": 589,
+  "ax": 0.469,
+  "dh": 295,
+  "faces": 1
+ },
+ "orc_grunt_walk1": {
+  "file": "orc_grunt_walk1.png",
+  "w": 451,
+  "h": 586,
+  "ax": 0.589,
+  "dh": 293,
+  "faces": -1
+ },
+ "orc_grunt_walk2": {
+  "file": "orc_grunt_walk2.png",
+  "w": 352,
+  "h": 600,
+  "ax": 0.71,
+  "dh": 300,
+  "faces": -1
+ },
+ "orc_grunt_walk3": {
+  "file": "orc_grunt_walk3.png",
+  "w": 439,
+  "h": 588,
+  "ax": 0.615,
+  "dh": 294,
+  "faces": -1
+ },
+ "orc_grunt_walk4": {
+  "file": "orc_grunt_walk4.png",
+  "w": 390,
+  "h": 600,
+  "ax": 0.706,
+  "dh": 300,
+  "faces": -1
+ },
+ "orc_archer_walk1": {
+  "file": "orc_archer_walk1.png",
+  "w": 361,
+  "h": 512,
+  "ax": 0.554,
+  "dh": 256,
+  "faces": -1
+ },
+ "orc_archer_walk2": {
+  "file": "orc_archer_walk2.png",
+  "w": 355,
+  "h": 516,
+  "ax": 0.51,
+  "dh": 258,
+  "faces": -1
+ },
+ "orc_archer_walk3": {
+  "file": "orc_archer_walk3.png",
+  "w": 361,
+  "h": 510,
+  "ax": 0.539,
+  "dh": 255,
+  "faces": -1
+ },
+ "orc_brute_walk1": {
+  "file": "orc_brute_walk1.png",
+  "w": 411,
+  "h": 765,
+  "ax": 0.558,
+  "dh": 383,
+  "faces": -1
+ },
+ "orc_brute_walk2": {
+  "file": "orc_brute_walk2.png",
+  "w": 406,
+  "h": 770,
+  "ax": 0.58,
+  "dh": 385,
+  "faces": -1
+ },
+ "orc_brute_walk3": {
+  "file": "orc_brute_walk3.png",
+  "w": 411,
+  "h": 763,
+  "ax": 0.526,
+  "dh": 381,
+  "faces": -1
+ },
+ "orc_boss_walk1": {
+  "file": "orc_boss_walk1.png",
+  "w": 596,
+  "h": 900,
+  "ax": 0.476,
+  "dh": 450,
+  "faces": -1
+ },
+ "orc_boss_walk2": {
+  "file": "orc_boss_walk2.png",
+  "w": 611,
+  "h": 900,
+  "ax": 0.495,
+  "dh": 450,
+  "faces": -1
+ }
+};
