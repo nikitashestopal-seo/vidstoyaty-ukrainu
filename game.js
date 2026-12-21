@@ -15,6 +15,12 @@ document.getElementById('rotate').textContent = T.rotate;
 
 // фигуры чуть крупнее, чем в исходной разметке
 for (const k in SP) if (k !== 'raven') SP[k].dh = Math.round(SP[k].dh * 1.12);
+// герой крупнее рядовых орков (побратим подрастает следом, чтобы не казаться мелким рядом)
+const HERO_SCALE = 1.2, ALLY_SCALE = 1.1;
+for (const k in SP) {
+  if (k.indexOf('hero_') === 0) SP[k].dh = Math.round(SP[k].dh * HERO_SCALE);
+  else if (k === 'ally') SP[k].dh = Math.round(SP[k].dh * ALLY_SCALE);
+}
 
 // кадры шагов: спрайты с именами вида hero_walk1, orc_grunt_walk2 собираются в циклы
 const WALK = {};
@@ -385,8 +391,8 @@ function bossSummon() {
 function warCry() {
   const h = hero;
   h.rage = 0; SFX.horn(); shake = 16; hitstop = 0.06;
-  rings.push({ x: h.x, y: GROUND - 150, t: 0 });
-  floatText(h.x, GROUND - 340, T.cry + '!', '#ffd46b', 44);
+  rings.push({ x: h.x, y: GROUND - 150 * HERO_SCALE, t: 0 });
+  floatText(h.x, GROUND - 340 * HERO_SCALE, T.cry + '!', '#ffd46b', 44);
   for (const e of enemies) {
     if (e.dead || Math.abs(e.x - h.x) > 580) continue;
     damageEnemy(e, 3 + up.axe, sign(e.x - h.x), 640);
@@ -399,7 +405,7 @@ function heroHurt(dmg, fromDir, kb) {
   const h = hero;
   h.hp -= dmg; h.state = 'hurt'; h.t = 0.26; h.kb = -fromDir * kb; h.inv = 0.6; h.flash = 0.18; h.combo = 0;
   SFX.hurt(); shake = Math.max(shake, 10);
-  floatText(h.x, GROUND - 320, '-' + dmg, '#ff6b5a', 30);
+  floatText(h.x, GROUND - 320 * HERO_SCALE, '-' + dmg, '#ff6b5a', 30);
   if (h.hp <= 0) { h.hp = 0; h.state = 'dead'; h.deadT = 0; slowmo = 0.8; }
 }
 // враг бьёт героя; возвращает true, если удар прошёл или был принят на щит
@@ -408,7 +414,7 @@ function enemyHitHero(e, dmg, isCharge) {
   if (h.state === 'dead') return;
   const fromDir = sign(e.x - h.x);
   const blocking = h.state === 'block' && h.face === fromDir;
-  const hy = GROUND - 180;
+  const hy = GROUND - 180 * HERO_SCALE;
   if (blocking) {
     const pw = 0.22 * (up.rune ? 1.9 : 1);
     if (h.blockT <= pw) {
@@ -806,14 +812,14 @@ function drawHero() {
   else { o.sy = 1 + Math.sin(time * 2.3) * 0.012; }
   const bob = h.state === 'walk' && !WALK.hero ? -Math.abs(Math.sin(h.walkT * 12)) * 7 : 0;
   if (h.inv > 0 && h.state !== 'dead' && Math.floor(time * 24) % 2 === 0) o.alpha = 0.55;
-  shadow(h.x, 70);
+  shadow(h.x, 70 * HERO_SCALE);
   drawSprite(k, h.x, GROUND + bob, h.face, o);
   // дуга удара
   if (h.state === 'attack' && h.t > 0.06 && h.t < 0.26) {
     const p = (h.t - 0.06) / 0.2, heavy = h.combo === 3;
     const reach = 150 + up.sweep * 55 + (heavy ? 20 : 0);
     ctx.save();
-    ctx.translate(h.x, GROUND - 185); ctx.scale(h.face, 1);
+    ctx.translate(h.x, GROUND - 185 * HERO_SCALE); ctx.scale(h.face, 1);
     ctx.globalAlpha = (1 - p) * 0.85;
     ctx.lineCap = 'round';
     ctx.strokeStyle = heavy ? '#ffd27a' : '#fff1cf'; ctx.lineWidth = heavy ? 24 : 16;
@@ -822,47 +828,6 @@ function drawHero() {
     ctx.beginPath(); ctx.arc(20, 0, reach + 4, -1.0 + p * 0.6, 0.35 + p * 0.9); ctx.stroke();
     ctx.restore();
   }
-}
-
-// флаг орды на древке за спиной орка: рисуется до спрайта, чтобы древко уходило за тело
-const FLAG_BODY = { grunt: 0.98, archer: 0.86, brute: 0.88, boss: 0.97 };   // доля роста спрайта до макушки
-const FLAG_COLORS = ['#f4f4f0', '#1c3f9e', '#c8281e'];                      // белый, синий, красный
-function drawOrcFlag(e, s, o, bob) {
-  const bodyH = s.dh * (FLAG_BODY[e.type] || 1), rad = e.def.rad;
-  const fw = bodyH * 0.24, fh = fw * 0.64;
-  const bx = -rad * 0.3, by = -bodyH * 0.55;          // низ древка за спиной
-  const tx = -rad * 0.72, ty = -bodyH * (e.type === 'boss' ? 1.06 : e.type === 'brute' ? 1.12 : 1.2);   // верх древка над головой
-  ctx.save();
-  ctx.translate(e.x, GROUND + bob);
-  ctx.scale(e.face, 1);
-  if (o.ox) ctx.translate(o.ox, 0);
-  if (o.rot) ctx.rotate(o.rot);
-  if (o.sy) ctx.scale(1, o.sy);
-  if (o.alpha != null) ctx.globalAlpha = o.alpha;
-  ctx.lineCap = 'round';
-  ctx.strokeStyle = '#2a1c10'; ctx.lineWidth = Math.max(4, bodyH * 0.016);
-  ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(tx, ty); ctx.stroke();
-  // полотнище тянется назад и колышется
-  const N = 9, ph = time * 6 + e.walkT * 2, amp = fh * 0.16;
-  const wave = i => Math.sin(ph - i * 0.75) * amp * (i / N);
-  for (let c = 0; c < 3; c++) {
-    ctx.fillStyle = FLAG_COLORS[c];
-    ctx.beginPath();
-    for (let i = 0; i <= N; i++) ctx.lineTo(tx - 3 - fw * i / N, ty + 4 + fh * c / 3 + wave(i));
-    for (let i = N; i >= 0; i--) ctx.lineTo(tx - 3 - fw * i / N, ty + 4 + fh * (c + 1) / 3 + wave(i) + 0.6);
-    ctx.closePath(); ctx.fill();
-  }
-  // лёгкая тень по складкам, чтобы флаг не выглядел наклейкой
-  for (let i = 0; i < N; i++) {
-    const sh = Math.max(0, Math.cos(ph - (i + 0.5) * 0.75)) * 0.22 * (i / N);
-    if (sh < 0.02) continue;
-    ctx.fillStyle = 'rgba(0,0,0,' + sh.toFixed(3) + ')';
-    ctx.beginPath();
-    ctx.moveTo(tx - 3 - fw * i / N, ty + 4 + wave(i)); ctx.lineTo(tx - 3 - fw * (i + 1) / N, ty + 4 + wave(i + 1));
-    ctx.lineTo(tx - 3 - fw * (i + 1) / N, ty + 4 + fh + wave(i + 1)); ctx.lineTo(tx - 3 - fw * i / N, ty + 4 + fh + wave(i));
-    ctx.closePath(); ctx.fill();
-  }
-  ctx.restore();
 }
 
 function drawEnemy(e) {
@@ -898,7 +863,6 @@ function drawEnemy(e) {
     ctx.fillStyle = 'rgba(255,40,20,' + (0.18 + 0.3 * p) + ')';
     ctx.beginPath(); ctx.ellipse(e.x, GROUND + 3, d.rad * 1.5 + 20, 15, 0, 0, Math.PI * 2); ctx.fill();
   }
-  drawOrcFlag(e, s, o, bob);
   drawSprite(spr, e.x, GROUND + bob, e.face, o);
   if (e.dead) return;
   const top = GROUND - s.dh - 14;
@@ -932,7 +896,7 @@ function drawWorld() {
 
   for (const e of enemies) if (e.dead) drawEnemy(e);
   if (up.ally) {
-    shadow(ally.x, 60, 0.3);
+    shadow(ally.x, 60 * ALLY_SCALE, 0.3);
     drawSprite('ally', ally.x, GROUND, ally.face, { ox: 30 * ally.lunge, rot: 0.08 * ally.lunge, sy: 1 + Math.sin(time * 2.1 + 1) * 0.012 });
   }
   const live = enemies.filter(e => !e.dead).sort((a, b) => Math.abs(b.x - hero.x) - Math.abs(a.x - hero.x));
