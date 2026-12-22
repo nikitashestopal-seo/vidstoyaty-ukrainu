@@ -57,10 +57,10 @@ window.SPRITES = {
  },
  "ally": {
   "file": "ally.png",
-  "w": 595,
-  "h": 620,
-  "ax": 0.513,
-  "dh": 300,
+  "w": 588,
+  "h": 580,
+  "ax": 0.422,
+  "dh": 290,
   "faces": 1
  },
  "raven": {
@@ -198,5 +198,53 @@ window.SPRITES = {
   "ax": 0.495,
   "dh": 450,
   "faces": -1
+ },
+ "hero_windup": {
+  "file": "hero_windup.png",
+  "w": 367,
+  "h": 647,
+  "ax": 0.518,
+  "dh": 313,
+  "faces": 1
+ },
+ "hero_follow": {
+  "file": "hero_follow.png",
+  "w": 429,
+  "h": 565,
+  "ax": 0.443,
+  "dh": 273,
+  "faces": 1
+ },
+ "hero_hurt": {
+  "file": "hero_hurt.png",
+  "w": 317,
+  "h": 563,
+  "ax": 0.472,
+  "dh": 272,
+  "faces": 1
+ },
+ "hero_cry": {
+  "file": "hero_cry.png",
+  "w": 398,
+  "h": 675,
+  "ax": 0.481,
+  "dh": 327,
+  "faces": 1
+ },
+ "hero_kneel": {
+  "file": "hero_kneel.png",
+  "w": 339,
+  "h": 400,
+  "ax": 0.459,
+  "dh": 194,
+  "faces": 1
+ },
+ "hero_win": {
+  "file": "hero_win.png",
+  "w": 325,
+  "h": 699,
+  "ax": 0.611,
+  "dh": 338,
+  "faces": 1
  }
 };

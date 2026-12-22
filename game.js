@@ -15,8 +15,8 @@ document.getElementById('rotate').textContent = T.rotate;
 
 // фигуры чуть крупнее, чем в исходной разметке
 for (const k in SP) if (k !== 'raven') SP[k].dh = Math.round(SP[k].dh * 1.12);
-// герой крупнее рядовых орков; брат-копейщик одного роста с ним
-const HERO_SCALE = 1.2, ALLY_SCALE = 1.2;
+// герой крупнее рядовых орков (побратим подрастает следом, чтобы не казаться мелким рядом)
+const HERO_SCALE = 1.2, ALLY_SCALE = 1.1;
 for (const k in SP) {
   if (k.indexOf('hero_') === 0) SP[k].dh = Math.round(SP[k].dh * HERO_SCALE);
   else if (k === 'ally') SP[k].dh = Math.round(SP[k].dh * ALLY_SCALE);
@@ -255,7 +255,7 @@ const UP_MAX = { axe: 3, rune: 1, raven: 2, ally: 2, bread: 3, sweep: 1, fury: 1
 const RAGE_MAX = 8, HERO_SPEED = 310;
 
 const hero = { x: 500, face: 1, hp: 100, maxHp: 100, state: 'idle', t: 0, kb: 0, inv: 0, rage: 0,
-               combo: 0, comboT: 0, hitDone: false, queued: false, blockT: 0, parryLock: 0, walkT: 0, flash: 0, deadT: 0 };
+               combo: 0, comboT: 0, hitDone: false, queued: false, blockT: 0, parryLock: 0, walkT: 0, flash: 0, deadT: 0, cryT: 0 };
 let enemies = [], arrows = [], parts = [], floats = [], rings = [];
 let camX = 0, shake = 0, hitstop = 0, slowmo = 0;
 let groupIdx = 0, spawnQ = [], groupT = 0, banner = 0, cleared = false, clearT = 0, tutStep = 0;
@@ -291,7 +291,6 @@ function setScene(s) { scene = s; sceneT = 0; pointers.clear(); }
 
 function newGame() {
   for (const k in up) up[k] = 0;
-  up.ally = 1;   // брат зі списом поруч із першого бою; картка «Брат» робить його швидшим
   hero.maxHp = 100; hero.hp = 100; hero.rage = 0;
   startStage(0, true);
 }
@@ -299,7 +298,7 @@ function newGame() {
 function startStage(i, fullHeal) {
   stageIdx = i;
   enemies = []; arrows = []; parts = []; floats = []; rings = [];
-  hero.x = WORLD / 2; hero.face = 1; hero.state = 'idle'; hero.kb = 0; hero.inv = 0; hero.combo = 0; hero.deadT = 0; hero.flash = 0;
+  hero.x = WORLD / 2; hero.face = 1; hero.state = 'idle'; hero.kb = 0; hero.inv = 0; hero.combo = 0; hero.deadT = 0; hero.flash = 0; hero.cryT = 0;
   if (fullHeal) { hero.hp = hero.maxHp; }
   ally.x = hero.x - 120; ally.cd = 1;
   raven.state = 'orbit'; raven.cd = 2.5; raven.x = hero.x; raven.y = 150;
@@ -391,7 +390,7 @@ function bossSummon() {
 }
 function warCry() {
   const h = hero;
-  h.rage = 0; SFX.horn(); shake = 16; hitstop = 0.06;
+  h.rage = 0; h.cryT = 0.62; SFX.horn(); shake = 16; hitstop = 0.06;
   rings.push({ x: h.x, y: GROUND - 150 * HERO_SCALE, t: 0 });
   floatText(h.x, GROUND - 340 * HERO_SCALE, T.cry + '!', '#ffd46b', 44);
   for (const e of enemies) {
@@ -440,7 +439,7 @@ function enemyHitHero(e, dmg, isCharge) {
 
 function updHero(dt) {
   const h = hero;
-  h.inv = Math.max(0, h.inv - dt); h.comboT -= dt; h.flash = Math.max(0, h.flash - dt); h.parryLock = Math.max(0, h.parryLock - dt);
+  h.inv = Math.max(0, h.inv - dt); h.cryT = Math.max(0, h.cryT - dt); h.comboT -= dt; h.flash = Math.max(0, h.flash - dt); h.parryLock = Math.max(0, h.parryLock - dt);
   h.x += h.kb * dt; h.kb *= Math.pow(0.002, dt);
   if (h.state === 'dead') { h.deadT += dt; h.x = clamp(h.x, 70, WORLD - 70); return; }
   const mv = (held('right') ? 1 : 0) - (held('left') ? 1 : 0);
@@ -461,7 +460,7 @@ function updHero(dt) {
     } else {
       if (h.state === 'block') { h.parryLock = 0.3; h.state = 'idle'; }
       if (input.strikeP) startAttack();
-      else if (mv) { h.face = mv; h.x += mv * HERO_SPEED * dt; h.state = 'walk'; h.walkT += dt; }
+      else if (mv && h.cryT <= 0) { h.face = mv; h.x += mv * HERO_SPEED * dt; h.state = 'walk'; h.walkT += dt; }
       else h.state = 'idle';
     }
   }
@@ -574,11 +573,11 @@ function updHelpers(dt) {
     const tx = clamp(hero.x - hero.face * 118, 50, WORLD - 50);
     ally.x += clamp(tx - ally.x, -330 * dt, 330 * dt);
     ally.cd -= dt; ally.lunge = Math.max(0, ally.lunge - dt * 4);
-    let best = null, bd = 285;   // копьё достаёт орка и через плечо героя
+    let best = null, bd = 215;
     for (const e of enemies) { const d = Math.abs(e.x - ally.x); if (!e.dead && d < bd) { best = e; bd = d; } }
     if (best) {
       ally.face = sign(best.x - ally.x);
-      if (ally.cd <= 0) { damageEnemy(best, 1, ally.face, 190); SFX.hit(); ally.cd = up.ally >= 2 ? 1.2 : 2.2; ally.lunge = 1; }
+      if (ally.cd <= 0) { damageEnemy(best, 1, ally.face, 190); SFX.hit(); ally.cd = up.ally >= 2 ? 0.95 : 1.5; ally.lunge = 1; }
     } else if (Math.abs(tx - ally.x) > 4) ally.face = sign(tx - ally.x); else ally.face = hero.face;
   }
   if (up.raven) {
@@ -804,12 +803,20 @@ function drawHero() {
   const h = hero;
   let k = 'hero_guard', o = { flash: h.flash * 5 };
   if (h.state === 'attack') {
-    if (h.t < 0.07) { o.rot = -0.13; }
-    else { k = 'hero_strike'; const p = clamp((h.t - 0.07) / 0.25, 0, 1); o.ox = 26 * Math.sin(p * Math.PI); o.rot = 0.06 * Math.sin(p * Math.PI); }
+    // три кадра удара: замах -> удар -> добивание
+    if (h.t < 0.085) { k = 'hero_windup'; o.ox = -10 * (1 - h.t / 0.085); }
+    else if (h.t < 0.21) { k = 'hero_strike'; const p = (h.t - 0.085) / 0.125; o.ox = 26 * Math.sin(p * Math.PI); o.rot = 0.06 * Math.sin(p * Math.PI); }
+    else { k = 'hero_follow'; o.ox = 16 * (1 - clamp((h.t - 0.21) / 0.11, 0, 1)); }
   } else if (h.state === 'block') { k = 'hero_block'; o.ox = h.blockT < 0.1 ? 8 : 0; }
   else if (h.state === 'walk') { const wk = walkFrame('hero', h.walkT, 7.5); if (wk) k = wk; else o.rot = Math.sin(h.walkT * 12) * 0.03; }
-  else if (h.state === 'hurt') { o.rot = -0.2; }
-  else if (h.state === 'dead') { k = 'hero_block'; const p = Math.min(1, h.deadT / 0.5); o.rot = 0.1 * p; o.sy = 1 - 0.07 * p; }
+  else if (h.state === 'hurt') { k = 'hero_hurt'; o.rot = -0.05; }
+  else if (h.state === 'dead') {
+    // сначала отшатывается, потом опускается на колено, опершись на сокиру
+    if (h.deadT < 0.2) { k = 'hero_hurt'; o.rot = -0.1 * (h.deadT / 0.2); }
+    else { k = 'hero_kneel'; o.sy = 1 + 0.08 * Math.max(0, 1 - (h.deadT - 0.2) / 0.25); }
+  }
+  else if (h.cryT > 0) { k = 'hero_cry'; o.sy = 1 + 0.025 * Math.sin((0.62 - h.cryT) * 30) * (h.cryT / 0.62); }
+  else if (cleared && clearT > 0.3 && h.state === 'idle') { k = 'hero_win'; o.sy = 1 + Math.sin(time * 3) * 0.01; }
   else { o.sy = 1 + Math.sin(time * 2.3) * 0.012; }
   const bob = h.state === 'walk' && !WALK.hero ? -Math.abs(Math.sin(h.walkT * 12)) * 7 : 0;
   if (h.inv > 0 && h.state !== 'dead' && Math.floor(time * 24) % 2 === 0) o.alpha = 0.55;
