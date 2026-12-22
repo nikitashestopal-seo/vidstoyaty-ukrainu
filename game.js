@@ -175,6 +175,7 @@ const keys = {};
 const input = { strikeP: false, cryP: false, kickP: false, jumpP: false };
 const pointers = new Map();
 let touchUsed = false;
+const COARSE = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
 const BTN = {
   left:   { x: 105,  y: 612, r: 64 },
   right:  { x: 262,  y: 612, r: 64 },
@@ -743,7 +744,7 @@ function chooseCard(i) {
 }
 
 // ---------- нажатия в меню
-const START_BTN = { x: 90, y: 452, w: 320, h: 88 };
+const START_BTN = { x: 72, y: 404, w: 300, h: 80 };
 const DEAD_BTN = { x: W / 2 - 190, y: 430, w: 380, h: 88 };
 const FINAL_BTN = { x: 700, y: 570, w: 420, h: 84 };
 function handleTap(p) {
@@ -1147,30 +1148,79 @@ function drawButtons() {
   if (!touchUsed) text('L', b.x, b.y + b.r - 10, 14, 'rgba(255,236,190,0.6)', 'center', 400, false);
 }
 
+// Заставка. Одна левая кромка (x = 72) для всего текста, три группы сверху вниз:
+// название с подзаголовком -> кнопка -> управление у нижнего поля. Герой занимает правую часть.
+const TITLE_X = 72;
+function drawKeycap(label, x, y) {
+  rr(x, y, 32, 32, 7);
+  ctx.fillStyle = 'rgba(24,16,9,0.78)'; ctx.fill();
+  ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(240,200,110,0.65)'; ctx.stroke();
+  text(label, x + 16, y + 23, 19, '#ffe9b0', 'center', 700, false);
+}
 function drawTitle() {
+  // появление по очереди: название, подзаголовок, кнопка, управление
+  const ease = t => { t = clamp(t, 0, 1); return 1 - (1 - t) * (1 - t); };
+  const A = d => ease((sceneT - d) / 0.45);
   if (IMG.bg_arena) ctx.drawImage(IMG.bg_arena, -80, 0, WORLD, H);
-  ctx.fillStyle = 'rgba(8,6,5,0.5)'; ctx.fillRect(0, 0, W, H);
-  if (FADE.portrait_a) ctx.drawImage(FADE.portrait_a, W - 600, -40, 600, 800);
-  const g = ctx.createLinearGradient(0, 0, 760, 0);
-  g.addColorStop(0, 'rgba(8,6,5,0.85)'); g.addColorStop(1, 'rgba(8,6,5,0)');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, 760, H);
+  ctx.fillStyle = 'rgba(8,6,5,0.26)'; ctx.fillRect(0, 0, W, H);
+  if (FADE.portrait_a) ctx.drawImage(FADE.portrait_a, W - 624, -44, 624, 832);
+  // затемнение только там, где текст: слева и узкая полоса снизу
+  let g = ctx.createLinearGradient(0, 0, 860, 0);
+  g.addColorStop(0, 'rgba(8,6,5,0.9)'); g.addColorStop(0.55, 'rgba(8,6,5,0.62)'); g.addColorStop(1, 'rgba(8,6,5,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 860, H);
+  g = ctx.createLinearGradient(0, H - 200, 0, H);
+  g.addColorStop(0, 'rgba(8,6,5,0)'); g.addColorStop(1, 'rgba(8,6,5,0.7)');
+  ctx.fillStyle = g; ctx.fillRect(0, H - 200, W, 200);
   drawParts();
-  // название: одна строка крупно или несколько строк (перенос в тексте — \n), ширина подгоняется
+
+  // 1. название (перенос в тексте — \n), ширина подгоняется под левую колонку
   const tl = T.title.split('\n');
   let ts = tl.length > 1 ? 112 : 150;
-  font(ts, 700); ctx.textAlign = 'left';
+  font(ts, 700); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   const tw = Math.max.apply(null, tl.map(s => ctx.measureText(s).width));
-  if (tw > 640) { ts = Math.floor(ts * 640 / tw); font(ts, 700); }
+  if (tw > 600) { ts = Math.floor(ts * 600 / tw); font(ts, 700); }
+  const base = 296;                       // базовая линия последней строки названия
+  let a = A(0);
+  ctx.save(); ctx.globalAlpha = a; ctx.translate(0, 14 * (1 - a));
+  ctx.shadowColor = 'rgba(0,0,0,0.75)'; ctx.shadowBlur = 22; ctx.shadowOffsetY = 5;
   tl.forEach((s, i) => {
-    const y = 260 - (tl.length - 1 - i) * ts * 0.98;
-    ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fillText(s, 88, y + 4);
-    ctx.fillStyle = gold(y, ts); ctx.fillText(s, 84, y);
+    const y = base - (tl.length - 1 - i) * ts;
+    ctx.fillStyle = gold(y, ts); ctx.fillText(s, TITLE_X - 3, y);   // -3: оптическая компенсация засечек
   });
-  text(T.subtitle, 90, 326, 42, '#e9d9b0', 'left', 400);
-  ctx.fillStyle = '#e7b653'; ctx.fillRect(90, 354, 220, 3);
+  ctx.restore();
+
+  // 2. подзаголовок с золотой чертой
+  a = A(0.12);
+  ctx.save(); ctx.globalAlpha = a; ctx.translate(0, 12 * (1 - a));
+  ctx.fillStyle = '#e7b653'; ctx.fillRect(TITLE_X, base + 43, 48, 3);
+  text(T.subtitle, TITLE_X + 64, base + 56, 32, '#e9d9b0', 'left', 400);
+  ctx.restore();
+
+  // 3. главная кнопка
+  a = A(0.24);
+  ctx.save(); ctx.globalAlpha = a; ctx.translate(0, 12 * (1 - a));
   button(START_BTN, T.start, true);
-  text(touchUsed ? T.hintTouch : T.hintKeys, 90, 596, 20, 'rgba(233,217,176,0.8)', 'left', 400);
-  if (!touchUsed) text(T.hintTouch, 90, 626, 20, 'rgba(233,217,176,0.55)', 'left', 400);
+  ctx.restore();
+
+  // 4. управление: подпись, тонкая линия и сетка 3 x 2
+  a = A(0.38);
+  ctx.save(); ctx.globalAlpha = a;
+  const ly = 560;
+  font(15, 700); ctx.textAlign = 'left';
+  const cap = T.controls.toUpperCase().split('').join('\u200A\u200A');
+  ctx.fillStyle = 'rgba(231,182,83,0.9)'; ctx.fillText(cap, TITLE_X, ly);
+  const cw = ctx.measureText(cap).width;
+  ctx.fillStyle = 'rgba(231,182,83,0.3)'; ctx.fillRect(TITLE_X + cw + 16, ly - 6, 584 - cw - 16, 1);
+  if (touchUsed || COARSE) {
+    T.hintTouch.forEach((s, i) => text(s, TITLE_X, ly + 44 + i * 36, 24, 'rgba(233,217,176,0.92)', 'left', 400));
+  } else {
+    T.keys.forEach((k, i) => {
+      let x = TITLE_X + (i % 3) * 200; const y = ly + 20 + Math.floor(i / 3) * 44;
+      k[0].forEach(c => { drawKeycap(c, x, y); x += 38; });
+      text(k[1], x + 6, y + 23, 21, 'rgba(233,217,176,0.95)', 'left', 400);
+    });
+  }
+  ctx.restore();
   drawMute();
 }
 
