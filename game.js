@@ -172,7 +172,7 @@ function setMuted(m) {
 
 // ---------- управление
 const keys = {};
-const input = { strikeP: false, cryP: false };
+const input = { strikeP: false, cryP: false, kickP: false, jumpP: false };
 const pointers = new Map();
 let touchUsed = false;
 const BTN = {
@@ -180,7 +180,9 @@ const BTN = {
   right:  { x: 262,  y: 612, r: 64 },
   block:  { x: 985,  y: 634, r: 66 },
   strike: { x: 1160, y: 590, r: 84 },
-  cry:    { x: 1172, y: 410, r: 54 }
+  cry:    { x: 1172, y: 410, r: 54 },
+  kick:   { x: 1018, y: 486, r: 56 },
+  jump:   { x: 183,  y: 474, r: 54 }
 };
 const MUTE = { x: 1212, y: 14, w: 52, h: 52 };
 
@@ -213,6 +215,8 @@ addEventListener('keydown', e => {
   if (curMusic && !muted && curMusic.paused) curMusic.play().catch(() => {});
   if (e.code === 'KeyJ' || e.code === 'Space') input.strikeP = true;
   if (e.code === 'KeyL' || e.code === 'KeyE') input.cryP = true;
+  if (e.code === 'KeyI' || e.code === 'KeyU') input.kickP = true;
+  if (e.code === 'KeyW' || e.code === 'ArrowUp') input.jumpP = true;
   if (e.code === 'KeyM') setMuted(!muted);
   if (e.code === 'Enter' || e.code === 'Space') uiConfirm();
   if (scene === 'camp' && /^Digit[123]$/.test(e.code)) chooseCard(+e.code.slice(5) - 1);
@@ -233,12 +237,14 @@ cv.addEventListener('pointerdown', e => {
     try { cv.setPointerCapture(e.pointerId); } catch (err) {}
     if (b === 'strike') input.strikeP = true;
     if (b === 'cry') input.cryP = true;
+    if (b === 'kick') input.kickP = true;
+    if (b === 'jump') input.jumpP = true;
   }
 });
 cv.addEventListener('pointermove', e => {
   if (!pointers.has(e.pointerId)) return;
   const prev = pointers.get(e.pointerId);
-  if (prev === 'strike' || prev === 'cry' || prev === 'block') return;
+  if (prev === 'strike' || prev === 'cry' || prev === 'block' || prev === 'kick' || prev === 'jump') return;
   const b = btnAt(toLogical(e));
   pointers.set(e.pointerId, (b === 'left' || b === 'right') ? b : null);
 });
@@ -255,7 +261,8 @@ const UP_MAX = { axe: 3, rune: 1, raven: 2, ally: 2, bread: 3, sweep: 1, fury: 1
 const RAGE_MAX = 8, HERO_SPEED = 310;
 
 const hero = { x: 500, face: 1, hp: 100, maxHp: 100, state: 'idle', t: 0, kb: 0, inv: 0, rage: 0,
-               combo: 0, comboT: 0, hitDone: false, queued: false, blockT: 0, parryLock: 0, walkT: 0, flash: 0, deadT: 0, cryT: 0 };
+               combo: 0, comboT: 0, hitDone: false, queued: false, blockT: 0, parryLock: 0, walkT: 0, flash: 0, deadT: 0, cryT: 0,
+               y: 0, vy: 0, airAtk: false, bashT: 0, sprK: '', sprPrev: '', sprT: 0 };
 let enemies = [], arrows = [], parts = [], floats = [], rings = [];
 let camX = 0, shake = 0, hitstop = 0, slowmo = 0;
 let groupIdx = 0, spawnQ = [], groupT = 0, banner = 0, cleared = false, clearT = 0, tutStep = 0;
@@ -298,7 +305,7 @@ function newGame() {
 function startStage(i, fullHeal) {
   stageIdx = i;
   enemies = []; arrows = []; parts = []; floats = []; rings = [];
-  hero.x = WORLD / 2; hero.face = 1; hero.state = 'idle'; hero.kb = 0; hero.inv = 0; hero.combo = 0; hero.deadT = 0; hero.flash = 0; hero.cryT = 0;
+  hero.x = WORLD / 2; hero.face = 1; hero.state = 'idle'; hero.kb = 0; hero.inv = 0; hero.combo = 0; hero.deadT = 0; hero.flash = 0; hero.cryT = 0; hero.y = 0; hero.vy = 0; hero.airAtk = false; hero.bashT = 0;
   if (fullHeal) { hero.hp = hero.maxHp; }
   ally.x = hero.x - 120; ally.cd = 1;
   raven.state = 'orbit'; raven.cd = 2.5; raven.x = hero.x; raven.y = 150;
@@ -366,6 +373,46 @@ function heroHit() {
   if (heavy) SFX.heavy(); else SFX.hit();
   if (tutStep === 0) tutStep = 1;
 }
+// удар ногой: слабый, но далеко отбрасывает и оглушает тех, кто без тяжёлой брони
+function startKick() {
+  const h = hero;
+  const mv = (held('right') ? 1 : 0) - (held('left') ? 1 : 0);
+  if (mv) h.face = mv;
+  h.state = 'kick'; h.t = 0; h.hitDone = false; h.combo = 0;
+  SFX.swing();
+}
+function heroKick() {
+  const h = hero;
+  const o = enemies.filter(e => !e.dead).map(e => ({ e, d: (e.x - h.x) * h.face }))
+    .filter(o => o.d > -20 && o.d < 150 + o.e.def.rad).sort((a, b) => a.d - b.d)[0];
+  if (!o) return;
+  damageEnemy(o.e, 1, h.face, 640);
+  if (!o.e.dead && !o.e.def.armor) { o.e.state = 'stun'; o.e.t = 0.9; }
+  hitstop = 0.06; shake = Math.max(shake, 8); SFX.hit(); dust(o.e.x, GROUND, 4);
+}
+// прыжок; удар в воздухе превращает приземление в рубящий удар по всем рядом
+const JUMP_V = 960, GRAVITY = 2700;
+function startJump() {
+  const h = hero;
+  h.state = 'jump'; h.vy = JUMP_V; h.y = 0.01; h.airAtk = false; h.combo = 0;
+  dust(h.x, GROUND, 4);
+}
+function heroLand() {
+  const h = hero;
+  dust(h.x, GROUND, h.airAtk ? 10 : 4);
+  if (h.state !== 'jump') return;
+  if (h.airAtk) {
+    let hit = false;
+    for (const e of enemies) {
+      if (e.dead) continue;
+      const d = (e.x - h.x) * h.face;
+      if (d > -80 && d < 185 + e.def.rad) { damageEnemy(e, 2 + up.axe, sign(e.x - h.x) || h.face, 520); hit = true; }
+    }
+    shake = Math.max(shake, hit ? 13 : 7);
+    if (hit) { hitstop = 0.09; SFX.heavy(); }
+  }
+  h.state = 'land'; h.t = h.airAtk ? 0.28 : 0.11; h.airAtk = false;
+}
 function damageEnemy(e, dmg, dir, kb) {
   if (e.dead) return;
   e.hp -= dmg; e.flash = 0.14;
@@ -411,7 +458,7 @@ function heroHurt(dmg, fromDir, kb) {
 // враг бьёт героя; возвращает true, если удар прошёл или был принят на щит
 function enemyHitHero(e, dmg, isCharge) {
   const h = hero;
-  if (h.state === 'dead') return;
+  if (h.state === 'dead' || h.y > 70) return;
   const fromDir = sign(e.x - h.x);
   const blocking = h.state === 'block' && h.face === fromDir;
   const hy = GROUND - 180 * HERO_SCALE;
@@ -419,7 +466,7 @@ function enemyHitHero(e, dmg, isCharge) {
     const pw = 0.22 * (up.rune ? 1.9 : 1);
     if (h.blockT <= pw) {
       e.state = 'stun'; e.t = e.type === 'boss' ? 1.6 : 1.2; e.kb = fromDir * 220 * Math.max(0.4, e.def.kbRes);
-      addRage(0.6); SFX.parry(); sparks(h.x + fromDir * 60, hy, 18, '#fff3c0', 560);
+      addRage(0.6); h.bashT = 0.3; SFX.parry(); sparks(h.x + fromDir * 60, hy, 18, '#fff3c0', 560);
       floatText(e.x, GROUND - SP[e.def.spr].dh - 30, T.parry, '#fff3c0', 30);
       hitstop = 0.09; shake = Math.max(shake, 9);
       if (up.rune) damageEnemy(e, 1, fromDir, 200);
@@ -439,12 +486,26 @@ function enemyHitHero(e, dmg, isCharge) {
 
 function updHero(dt) {
   const h = hero;
-  h.inv = Math.max(0, h.inv - dt); h.cryT = Math.max(0, h.cryT - dt); h.comboT -= dt; h.flash = Math.max(0, h.flash - dt); h.parryLock = Math.max(0, h.parryLock - dt);
+  h.inv = Math.max(0, h.inv - dt); h.cryT = Math.max(0, h.cryT - dt); h.bashT = Math.max(0, h.bashT - dt); h.comboT -= dt; h.flash = Math.max(0, h.flash - dt); h.parryLock = Math.max(0, h.parryLock - dt);
   h.x += h.kb * dt; h.kb *= Math.pow(0.002, dt);
+  if (h.y > 0) {
+    h.vy -= GRAVITY * dt; h.y += h.vy * dt;
+    if (h.y <= 0) { h.y = 0; h.vy = 0; heroLand(); }
+  }
   if (h.state === 'dead') { h.deadT += dt; h.x = clamp(h.x, 70, WORLD - 70); return; }
   const mv = (held('right') ? 1 : 0) - (held('left') ? 1 : 0);
   if (h.state === 'hurt') {
+    h.t -= dt; if (h.t <= 0) h.state = h.y > 0 ? 'jump' : 'idle';
+  } else if (h.state === 'jump') {
+    if (mv) { h.face = mv; h.x += mv * HERO_SPEED * 0.92 * dt; }
+    if (input.strikeP && !h.airAtk) { h.airAtk = true; SFX.swing(); }
+  } else if (h.state === 'land') {
     h.t -= dt; if (h.t <= 0) h.state = 'idle';
+  } else if (h.state === 'kick') {
+    h.t += dt;
+    if (h.t < 0.1) h.x += h.face * 90 * dt;
+    if (!h.hitDone && h.t >= 0.11) { h.hitDone = true; heroKick(); }
+    if (h.t >= 0.34) h.state = 'idle';
   } else if (h.state === 'attack') {
     h.t += dt;
     if (h.t < 0.16) h.x += h.face * 130 * dt;
@@ -460,6 +521,8 @@ function updHero(dt) {
     } else {
       if (h.state === 'block') { h.parryLock = 0.3; h.state = 'idle'; }
       if (input.strikeP) startAttack();
+      else if (input.kickP) startKick();
+      else if (input.jumpP) startJump();
       else if (mv && h.cryT <= 0) { h.face = mv; h.x += mv * HERO_SPEED * dt; h.state = 'walk'; h.walkT += dt; }
       else h.state = 'idle';
     }
@@ -548,12 +611,12 @@ function updArrows(dt) {
       for (const e of enemies) {
         if (!e.dead && Math.abs(a.x - e.x) < e.def.rad) { damageEnemy(e, 2 + up.rune, sign(a.vx), 220); SFX.hit(); a.dead = true; break; }
       }
-    } else if (!a.passed && h.state !== 'dead' && Math.abs(a.x - h.x) < 36) {
+    } else if (!a.passed && h.state !== 'dead' && h.y < 100 && Math.abs(a.x - h.x) < 36) {
       const fromDir = -sign(a.vx);
       if (h.state === 'block' && h.face === fromDir) {
         const pw = 0.22 * (up.rune ? 1.9 : 1);
         if (h.blockT <= pw) {
-          a.vx = -a.vx * 1.35; a.reflected = true; SFX.parry(); addRage(0.3);
+          a.vx = -a.vx * 1.35; a.reflected = true; h.bashT = 0.3; SFX.parry(); addRage(0.3);
           sparks(a.x, a.y, 12, '#fff3c0', 500);
           if (tutStep < 9 && tutStep >= 1) tutStep = 9;
         } else {
@@ -807,7 +870,17 @@ function drawHero() {
     if (h.t < 0.085) { k = 'hero_windup'; o.ox = -10 * (1 - h.t / 0.085); }
     else if (h.t < 0.21) { k = 'hero_strike'; const p = (h.t - 0.085) / 0.125; o.ox = 26 * Math.sin(p * Math.PI); o.rot = 0.06 * Math.sin(p * Math.PI); }
     else { k = 'hero_follow'; o.ox = 16 * (1 - clamp((h.t - 0.21) / 0.11, 0, 1)); }
-  } else if (h.state === 'block') { k = 'hero_block'; o.ox = h.blockT < 0.1 ? 8 : 0; }
+  } else if (h.state === 'kick') {
+    if (h.t < 0.09 || h.t > 0.28) k = 'hero_kick1';
+    else { k = 'hero_kick2'; o.ox = 14 * Math.sin((h.t - 0.09) / 0.19 * Math.PI); }
+  } else if (h.state === 'jump') {
+    k = h.airAtk ? 'hero_airchop' : 'hero_jump';
+    o.rot = h.airAtk ? clamp(-h.vy / 5200, -0.05, 0.22) : clamp(-h.vy / 7000, -0.1, 0.1);
+  } else if (h.state === 'land') { k = 'hero_land'; o.sy = 1 - 0.05 * Math.max(0, h.t - 0.05) / 0.23; }
+  else if (h.state === 'block') {
+    if (h.bashT > 0) { k = 'hero_bash'; o.ox = 22 * Math.sin(h.bashT / 0.3 * Math.PI); }
+    else { k = 'hero_block'; o.ox = h.blockT < 0.1 ? 8 : 0; }
+  }
   else if (h.state === 'walk') { const wk = walkFrame('hero', h.walkT, 7.5); if (wk) k = wk; else o.rot = Math.sin(h.walkT * 12) * 0.03; }
   else if (h.state === 'hurt') { k = 'hero_hurt'; o.rot = -0.05; }
   else if (h.state === 'dead') {
@@ -820,8 +893,14 @@ function drawHero() {
   else { o.sy = 1 + Math.sin(time * 2.3) * 0.012; }
   const bob = h.state === 'walk' && !WALK.hero ? -Math.abs(Math.sin(h.walkT * 12)) * 7 : 0;
   if (h.inv > 0 && h.state !== 'dead' && Math.floor(time * 24) % 2 === 0) o.alpha = 0.55;
-  shadow(h.x, 70 * HERO_SCALE);
-  drawSprite(k, h.x, GROUND + bob, h.face, o);
+  if (!SP[k]) k = 'hero_guard';
+  const lift = clamp(h.y / 260, 0, 1);
+  shadow(h.x, 70 * HERO_SCALE * (1 - 0.45 * lift), 0.38 * (1 - 0.5 * lift));
+  // при смене позы прежний кадр на мгновение остаётся полупрозрачным — движение выглядит мягче
+  if (k !== h.sprK) { h.sprPrev = h.sprK; h.sprK = k; h.sprT = time; }
+  const fade = 1 - (time - h.sprT) / 0.06;
+  if (fade > 0 && h.sprPrev && SP[h.sprPrev] && h.state !== 'dead') drawSprite(h.sprPrev, h.x, GROUND - h.y, h.face, { alpha: 0.45 * fade });
+  drawSprite(k, h.x, GROUND - h.y + bob, h.face, o);
   // дуга удара
   if (h.state === 'attack' && h.t > 0.06 && h.t < 0.26) {
     const p = (h.t - 0.06) / 0.2, heavy = h.combo === 3;
@@ -1027,7 +1106,7 @@ function drawMute() {
 }
 function drawButtons() {
   const draw = (k, label, key) => {
-    const b = BTN[k], on = held(k) || (k === 'strike' && hero.state === 'attack');
+    const b = BTN[k], on = held(k) || (k === 'strike' && hero.state === 'attack') || (k === 'kick' && hero.state === 'kick') || (k === 'jump' && hero.y > 0);
     ctx.fillStyle = on ? 'rgba(231,182,83,0.45)' : 'rgba(10,8,6,0.42)';
     ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(240,205,125,' + (on ? 0.95 : 0.6) + ')'; ctx.stroke();
@@ -1040,6 +1119,10 @@ function drawButtons() {
   };
   draw('left', '', 'A'); draw('right', '', 'D');
   draw('block', T.shield, 'K'); draw('strike', T.strike, 'J');
+  draw('kick', T.kick, 'I');
+  draw('jump', '', 'W');
+  { const b = BTN.jump; ctx.fillStyle = 'rgba(255,236,190,0.9)';
+    ctx.beginPath(); ctx.moveTo(b.x, b.y - 24); ctx.lineTo(b.x - 24, b.y + 12); ctx.lineTo(b.x + 24, b.y + 12); ctx.closePath(); ctx.fill(); }
   // клич — круг заполняется яростью
   const b = BTN.cry, rg = clamp(hero.rage / RAGE_MAX, 0, 1), full = rg >= 1;
   const pul = full ? 1 + Math.sin(time * 8) * 0.06 : 1;
@@ -1197,7 +1280,7 @@ function frame(now) {
   const dt = Math.min(0.033, Math.max(0, (now - last) / 1000)); last = now;
   if (innerWidth !== fitW || innerHeight !== fitH) fit();
   if (!document.hidden && !window.__dbgFreeze) { update(dt); draw(); }
-  input.strikeP = false; input.cryP = false;
+  input.strikeP = false; input.cryP = false; input.kickP = false; input.jumpP = false;
   requestAnimationFrame(frame);
 }
 
@@ -1206,8 +1289,8 @@ window.__g = {
   hero, up, ED, STAGES,
   get scene() { return scene; }, get stage() { return stageIdx; }, get enemies() { return enemies; },
   get arrows() { return arrows; }, get cards() { return cards; }, get cleared() { return cleared; }, get group() { return groupIdx; },
-  step(n, dt) { for (let i = 0; i < (n || 1); i++) { update(dt || 1 / 60); input.strikeP = false; input.cryP = false; } draw(); },
-  press(k) { if (k === 'strike') input.strikeP = true; else if (k === 'cry') input.cryP = true; else keys[k] = true; },
+  step(n, dt) { for (let i = 0; i < (n || 1); i++) { update(dt || 1 / 60); input.strikeP = false; input.cryP = false; input.kickP = false; input.jumpP = false; } draw(); },
+  press(k) { if (k === 'strike') input.strikeP = true; else if (k === 'cry') input.cryP = true; else if (k === 'kick') input.kickP = true; else if (k === 'jump') input.jumpP = true; else keys[k] = true; },
   release(k) { keys[k] = false; },
   newGame, startStage, enterCamp, chooseCard, spawn,
   get music() {

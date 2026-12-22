@@ -55,6 +55,7 @@ window.TEXTS = {
   cry: 'КЛИЧ',
   strike: 'УДАР',
   shield: 'ЩИТ',
+  kick: 'НОГА',
 
   deadTitle: 'Вікінги встають знову',
   deadText: 'Впав — підвівся. Орда не чекає.',

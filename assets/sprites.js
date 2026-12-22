@@ -246,5 +246,53 @@ window.SPRITES = {
   "ax": 0.611,
   "dh": 338,
   "faces": 1
+ },
+ "hero_jump": {
+  "file": "hero_jump.png",
+  "w": 377,
+  "h": 568,
+  "ax": 0.525,
+  "dh": 275,
+  "faces": 1
+ },
+ "hero_airchop": {
+  "file": "hero_airchop.png",
+  "w": 336,
+  "h": 606,
+  "ax": 0.642,
+  "dh": 293,
+  "faces": 1
+ },
+ "hero_land": {
+  "file": "hero_land.png",
+  "w": 388,
+  "h": 428,
+  "ax": 0.581,
+  "dh": 207,
+  "faces": 1
+ },
+ "hero_kick1": {
+  "file": "hero_kick1.png",
+  "w": 350,
+  "h": 618,
+  "ax": 0.527,
+  "dh": 299,
+  "faces": 1
+ },
+ "hero_kick2": {
+  "file": "hero_kick2.png",
+  "w": 485,
+  "h": 582,
+  "ax": 0.444,
+  "dh": 282,
+  "faces": 1
+ },
+ "hero_bash": {
+  "file": "hero_bash.png",
+  "w": 467,
+  "h": 557,
+  "ax": 0.413,
+  "dh": 270,
+  "faces": 1
  }
 };
