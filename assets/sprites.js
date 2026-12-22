@@ -294,5 +294,77 @@ window.SPRITES = {
   "ax": 0.413,
   "dh": 270,
   "faces": 1
+ },
+ "orc_grunt_wind": {
+  "file": "orc_grunt_wind.png",
+  "w": 271,
+  "h": 630,
+  "ax": 0.424,
+  "dh": 315,
+  "faces": -1
+ },
+ "orc_grunt_hit": {
+  "file": "orc_grunt_hit.png",
+  "w": 619,
+  "h": 462,
+  "ax": 0.656,
+  "dh": 231,
+  "faces": -1
+ },
+ "orc_grunt_hurt": {
+  "file": "orc_grunt_hurt.png",
+  "w": 385,
+  "h": 548,
+  "ax": 0.381,
+  "dh": 274,
+  "faces": -1
+ },
+ "orc_brute_wind": {
+  "file": "orc_brute_wind.png",
+  "w": 409,
+  "h": 788,
+  "ax": 0.3,
+  "dh": 394,
+  "faces": -1
+ },
+ "orc_brute_hit": {
+  "file": "orc_brute_hit.png",
+  "w": 600,
+  "h": 487,
+  "ax": 0.5,
+  "dh": 244,
+  "faces": -1
+ },
+ "orc_brute_hurt": {
+  "file": "orc_brute_hurt.png",
+  "w": 448,
+  "h": 689,
+  "ax": 0.448,
+  "dh": 344,
+  "faces": -1
+ },
+ "orc_boss_wind": {
+  "file": "orc_boss_wind.png",
+  "w": 474,
+  "h": 900,
+  "ax": 0.538,
+  "dh": 450,
+  "faces": -1
+ },
+ "orc_boss_hit": {
+  "file": "orc_boss_hit.png",
+  "w": 643,
+  "h": 724,
+  "ax": 0.505,
+  "dh": 362,
+  "faces": -1
+ },
+ "orc_boss_charge": {
+  "file": "orc_boss_charge.png",
+  "w": 709,
+  "h": 680,
+  "ax": 0.521,
+  "dh": 340,
+  "faces": -1
  }
 };

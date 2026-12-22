@@ -924,17 +924,22 @@ function drawEnemy(e) {
     o.rot = -Math.min(1, e.deadT / 0.45) * 1.5;
     o.alpha = 1 - clamp((e.deadT - 0.9) / 0.7, 0, 1);
   } else if (e.state === 'wind') {
-    const p = 1 - e.t / d.wind; o.rot = -0.17 * Math.min(1, p * 2);
+    const p = 1 - e.t / d.wind;
+    if (SP[d.spr + '_wind']) { spr = d.spr + '_wind'; o.ox = -12 * Math.min(1, p * 2); o.sy = 1 + 0.02 * Math.sin(p * Math.PI); }
+    else o.rot = -0.17 * Math.min(1, p * 2);
   } else if (e.state === 'strike') {
-    o.ox = 38 * e.lunge; o.rot = 0.2 * e.lunge;
+    if (SP[d.spr + '_hit']) { spr = d.spr + '_hit'; o.ox = 30 * e.lunge; }
+    else { o.ox = 38 * e.lunge; o.rot = 0.2 * e.lunge; }
   } else if (e.state === 'stun') {
-    o.rot = -0.1 + Math.sin(time * 20) * 0.015;
+    if (SP[d.spr + '_hurt']) { spr = d.spr + '_hurt'; o.rot = Math.sin(time * 20) * 0.015; }
+    else o.rot = -0.1 + Math.sin(time * 20) * 0.015;
   } else if (e.state === 'cwind') {
     o.rot = -0.2; o.ox = Math.sin(time * 60) * 4;
   } else if (e.state === 'charge') {
-    o.rot = 0.24;
-    drawSprite(d.spr, e.x - e.face * 70, GROUND, e.face, { rot: 0.24, alpha: 0.25 });
-    drawSprite(d.spr, e.x - e.face * 140, GROUND, e.face, { rot: 0.24, alpha: 0.12 });
+    const cs = SP[d.spr + '_charge'] ? d.spr + '_charge' : d.spr, cr = cs === d.spr ? 0.24 : 0;
+    spr = cs; o.rot = cr;
+    drawSprite(cs, e.x - e.face * 70, GROUND, e.face, { rot: cr, alpha: 0.25 });
+    drawSprite(cs, e.x - e.face * 140, GROUND, e.face, { rot: cr, alpha: 0.12 });
   } else if (e.state === 'tired') {
     o.rot = 0.12; o.sy = 0.97 + Math.sin(time * 7) * 0.02;
   } else if (e.moving) {
@@ -942,6 +947,9 @@ function drawEnemy(e) {
     if (wk) spr = wk;
     else { bob = -Math.abs(Math.sin(e.walkT * 8)) * 5; o.rot = Math.sin(e.walkT * 8) * 0.03; }
   } else { o.sy = 1 + Math.sin(time * 2 + e.walkT) * 0.012; }
+  // свежий удар по тяжёлому орку: на мгновение кадр «получил»
+  if (!e.dead && e.flash > 0.05 && (e.state === 'move' || e.state === 'tired') && SP[d.spr + '_hurt']) { spr = d.spr + '_hurt'; o.rot = 0; }
+  if (e.dead && SP[d.spr + '_hurt']) spr = d.spr + '_hurt';
 
   if (!e.dead) shadow(e.x, d.rad * 1.25);
   // красная метка — сейчас ударит
@@ -950,6 +958,10 @@ function drawEnemy(e) {
     ctx.fillStyle = 'rgba(255,40,20,' + (0.18 + 0.3 * p) + ')';
     ctx.beginPath(); ctx.ellipse(e.x, GROUND + 3, d.rad * 1.5 + 20, 15, 0, 0, Math.PI * 2); ctx.fill();
   }
+  // мягкая смена позы, как у героя
+  if (spr !== e.sprK) { e.sprPrev = e.sprK; e.sprK = spr; e.sprT = time; }
+  const fade = 1 - (time - e.sprT) / 0.07;
+  if (fade > 0 && e.sprPrev && SP[e.sprPrev] && !e.dead && e.state !== 'charge') drawSprite(e.sprPrev, e.x, GROUND, e.face, { alpha: 0.4 * fade });
   drawSprite(spr, e.x, GROUND + bob, e.face, o);
   if (e.dead) return;
   const top = GROUND - s.dh - 14;
