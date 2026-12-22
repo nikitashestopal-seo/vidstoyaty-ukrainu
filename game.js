@@ -145,6 +145,15 @@ let curMusic = null, wantMusic = null;
   const a = new Audio(); a.loop = true; a.preload = 'none'; a.volume = 0.6; a.src = 'music/' + n + '.mp3';
   MUSIC[n] = a;
 });
+// Боевая песня: первый раз стартует не с тихого вступления, а за секунду до вступления хора (MUSIC_START),
+// а в следующих боях продолжается с места, где оборвалась, — так за игру слышно всю песню, а не одно начало.
+const MUSIC_START = { battle: 16.4 };
+const MUSIC_RESUME = { battle: true };
+function seekMusic(a, t) {
+  try { a.currentTime = t; } catch (e) {}
+  if (a.readyState < 1) a.addEventListener('loadedmetadata', () => { if (Math.abs(a.currentTime - t) > 1.5) { try { a.currentTime = t; } catch (e) {} } }, { once: true });
+}
+function rewindMusic(name) { if (MUSIC[name]) MUSIC[name]._played = false; }
 function playMusic(name) {
   wantMusic = name;
   const list = [name].concat(MUSIC_ALT[name] || []);
@@ -155,8 +164,11 @@ function playMusic(name) {
     if (curMusic === a) { if (!muted) a.play().catch(() => {}); return; }
     if (curMusic) curMusic.pause();
     curMusic = a;
+    const key = list[i];
+    if (MUSIC_RESUME[key] && a._played) { if (a.currentTime > 2) seekMusic(a, a.currentTime - 1.2); }   // продолжаем, чуть отмотав
+    else seekMusic(a, MUSIC_START[key] || 0);
+    a._played = true;
     if (muted) return;
-    a.currentTime = 0;
     const p = a.play();
     if (p && p.catch) p.catch(err => {
       if (err && err.name === 'NotAllowedError') return;    // ждём первого касания
@@ -282,22 +294,27 @@ const ED = {
 const STAGES = [
   [ [['grunt', 'R', 0.6]],
     [['grunt', 'R', 0], ['grunt', 'L', 1.4]],
-    [['grunt', 'R', 0], ['grunt', 'R', 1.1], ['grunt', 'L', 1.9]] ],
+    [['grunt', 'R', 0], ['grunt', 'R', 1.1], ['grunt', 'L', 1.9]],
+    [['grunt', 'L', 0], ['grunt', 'R', 0.8], ['grunt', 'L', 1.8], ['grunt', 'R', 2.6]] ],
   [ [['grunt', 'R', 0.4], ['archer', 'R', 1.2]],
     [['archer', 'L', 0], ['grunt', 'R', 0.5], ['grunt', 'L', 1.7]],
-    [['archer', 'R', 0], ['archer', 'L', 0.5], ['grunt', 'R', 1.3], ['grunt', 'L', 2.3]] ],
+    [['archer', 'R', 0], ['archer', 'L', 0.5], ['grunt', 'R', 1.3], ['grunt', 'L', 2.3]],
+    [['grunt', 'R', 0], ['grunt', 'L', 0.6], ['archer', 'R', 1.4], ['grunt', 'R', 2.4]] ],
   [ [['brute', 'R', 0.5]],
     [['brute', 'L', 0], ['grunt', 'R', 0.9], ['archer', 'R', 1.7]],
-    [['brute', 'R', 0], ['grunt', 'L', 0.6], ['grunt', 'L', 1.6], ['archer', 'L', 2.5]] ],
+    [['brute', 'R', 0], ['grunt', 'L', 0.6], ['grunt', 'L', 1.6], ['archer', 'L', 2.5]],
+    [['brute', 'L', 0], ['grunt', 'R', 0.7], ['grunt', 'R', 1.6], ['archer', 'L', 2.4]] ],
   [ [['grunt', 'R', 0.4], ['grunt', 'L', 0.7], ['archer', 'R', 1.4], ['archer', 'L', 1.8]],
     [['brute', 'R', 0], ['brute', 'L', 1.0], ['grunt', 'R', 2.2]],
-    [['grunt', 'R', 0], ['grunt', 'L', 0.4], ['grunt', 'R', 1.3], ['grunt', 'L', 1.7], ['archer', 'R', 2.4], ['brute', 'L', 3.2]] ],
+    [['grunt', 'R', 0], ['grunt', 'L', 0.4], ['grunt', 'R', 1.3], ['grunt', 'L', 1.7], ['archer', 'R', 2.4], ['brute', 'L', 3.2]],
+    [['grunt', 'R', 0], ['grunt', 'L', 0.5], ['archer', 'R', 1.3], ['brute', 'L', 2.2]] ],
   [ [['boss', 'R', 1.4]] ]
 ];
 
 function setScene(s) { scene = s; sceneT = 0; pointers.clear(); }
 
 function newGame() {
+  rewindMusic('battle');
   for (const k in up) up[k] = 0;
   hero.maxHp = 100; hero.hp = 100; hero.rage = 0;
   startStage(0, true);
